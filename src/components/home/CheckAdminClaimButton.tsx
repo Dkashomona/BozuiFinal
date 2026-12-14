@@ -1,3 +1,4 @@
+import { colors as tc } from "@/src/theme";
 import React, { useState } from "react";
 import { Button, ScrollView, Text, View } from "react-native";
 import { auth } from "../../../src/services/firebase"; // ✅ YOUR REAL FILE
@@ -36,7 +37,7 @@ export default function CheckAdminClaimButton() {
           style={{
             marginTop: 15,
             padding: 10,
-            backgroundColor: "#eee",
+            backgroundColor: tc.background,
             borderRadius: 8,
           }}
         >

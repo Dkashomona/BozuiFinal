@@ -3,7 +3,8 @@ import { collection, getDocs, query, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { db } from "../../services/firebase";
-
+
+import { tr } from "@/src/i18n/phrases";
 interface SubcategoryDropdownProps {
   categoryId: string;
   value: string;
@@ -48,14 +49,14 @@ export default function SubcategoryDropdown({
 
   return (
     <View style={{ marginBottom: 20 }}>
-      <Text>Subcategory</Text>
+      <Text>{tr("Subcategory")}</Text>
 
       <Picker
         enabled={categoryId !== ""}
         selectedValue={value}
         onValueChange={onChange}
       >
-        <Picker.Item label="Select Subcategory" value="" />
+        <Picker.Item label={tr("Select Subcategory")} value="" />
         {subcategories.map((s) => (
           <Picker.Item key={s.id} label={s.name} value={s.id} />
         ))}

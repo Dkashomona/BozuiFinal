@@ -3,7 +3,8 @@ import { collection, getDocs } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { db } from "../../services/firebase";
-
+
+import { tr } from "@/src/i18n/phrases";
 interface Props {
   value: string;
   onChange: (val: string) => void;
@@ -31,10 +32,10 @@ export default function CategoryDropdown({ value, onChange }: Props) {
 
   return (
     <View style={{ marginBottom: 20 }}>
-      <Text style={{ marginBottom: 6 }}>Category</Text>
+      <Text style={{ marginBottom: 6 }}>{tr("Category")}</Text>
 
       <Picker selectedValue={value} onValueChange={onChange}>
-        <Picker.Item label="Select Category" value="" />
+        <Picker.Item label={tr("Select Category")} value="" />
 
         {categories.map((c) => (
           <Picker.Item label={c.name} value={c.id} key={c.id} />

@@ -1,0 +1,169 @@
+rules_version = '2';
+
+/* =================================================================
+   BOZUISHOP — FIRESTORE SECURITY RULES
+
+   Principles
+   - Deny by default. Every collection the app uses is listed below.
+   - Shop catalogue is public to read; only admins can change it.
+   - Customers can only see and edit their own data.
+   - Orders, payments, stock and refunds are written by Cloud
+     Functions (Admin SDK bypasses these rules), never by the app.
+   - Roles live in users/{uid}.role and a user can never set it.
+
+   Test with the emulator before deploying:
+     firebase emulators:start --only firestore
+   Deploy:
+     firebase deploy --only firestore:rules,firestore:indexes
+================================================================= */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* ---------------- helpers ---------------- */
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function isAdmin() { return hasProfile() && userDoc().data.role == "admin"; }
+    function isStaff() { return hasProfile() && userDoc().data.role in ["admin", "staff"]; }
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function str(v, max) { return v is string && v.size() <= max; }
+
+    /* ---------------- users ---------------- */
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isStaff();
+
+      // A new user may create ONLY their own profile, as a customer.
+      allow create: if isOwner(userId)
+        && request.resource.data.role == "customer"
+        && request.resource.data.keys().hasOnly(["id", "email", "name", "role", "createdAt"])
+        && str(request.resource.data.get("name", ""), 80);
+
+      // Users may edit their name, address and wishlist — never role,
+      // Stripe ids or anything else.
+      allow update: if (isOwner(userId)
+          && changedOnly(["name", "address", "wishlist", "photoURL"])
+          && str(request.resource.data.get("name", ""), 80)
+          && request.resource.data.get("wishlist", []) is list
+          && request.resource.data.get("wishlist", []).size() <= 500)
+        || isAdmin();
+
+      allow delete: if isAdmin();
+    }
+
+    /* ---------------- public catalogue ---------------- */
+    match /products/{id}      { allow read: if true; allow write: if isAdmin(); }
+    match /categories/{id}    { allow read: if true; allow write: if isAdmin(); }
+    match /subcategories/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /campaigns/{id}     { allow read: if true; allow write: if isAdmin(); }
+    match /shipping_zones/{id}{ allow read: if true; allow write: if isAdmin(); }
+    match /shippingZones/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /taxRules/{id}      { allow read: if true; allow write: if isAdmin(); }
+
+    // Public store settings (cart config).
+    match /settings/{id}      { allow read: if true; allow write: if isAdmin(); }
+
+    // Store contact details (WhatsApp number) are public; other admin
+    // settings are admin-only.
+    match /adminSettings/{id} {
+      allow read: if id == "contact" || isStaff();
+      allow write: if isAdmin();
+    }
+    match /admin_settings/{id} { allow read, write: if isAdmin(); }
+
+    /* ---------------- orders (created by Cloud Functions) ---------------- */
+    match /orders/{orderId} {
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isStaff();
+      // Admins change status / tracking from the dashboard. Payment fields
+      // are only ever set by the Stripe webhook.
+      allow update: if isAdmin()
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(["uid", "amount", "total", "items", "paymentIntentId", "paidAt"]);
+      allow create, delete: if false;
+    }
+
+    /* ---------------- carts ---------------- */
+    match /carts/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    /* ---------------- reviews ---------------- */
+    match /reviews/{reviewId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && str(request.resource.data.get("comment", ""), 2000)
+        && request.resource.data.get("images", []).size() <= 6
+        && request.resource.data.get("verified", false) == false
+        && request.resource.data.get("sellerReply", null) == null
+        && request.resource.data.get("likes", 0) == 0;
+
+      // Anyone signed in can like (likes counter + their own id only).
+      allow update: if isAdmin()
+        || (isOwner(resource.data.userId)
+            && changedOnly(["rating", "comment", "images", "updatedAt"])
+            && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+            && str(request.resource.data.get("comment", ""), 2000))
+        || (signedIn()
+            && changedOnly(["likes", "likedUsers", "likedBy"])
+            && request.resource.data.likes == resource.data.get("likes", 0) + 1);
+
+      allow delete: if isAdmin() || isOwner(resource.data.userId);
+    }
+
+    /* ---------------- review reports ---------------- */
+    match /reviewReports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reviewId is string
+        && str(request.resource.data.get("reason", ""), 200);
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    /* ---------------- refunds ---------------- */
+    match /refundRequests/{requestId} {
+      allow read: if (signedIn() && resource.data.userId == request.auth.uid) || isStaff();
+
+      // One request per order, only for the customer's own order.
+      allow create: if signedIn()
+        && requestId == request.auth.uid + "_" + request.resource.data.orderId
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == "pending"
+        && str(request.resource.data.get("reason", ""), 1000)
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.uid == request.auth.uid;
+
+      allow update, delete: if isAdmin();
+    }
+
+    /* ---------------- notifications ---------------- */
+    match /userNotifications/{userId}/items/{itemId} {
+      allow read: if isOwner(userId);
+      allow update: if isOwner(userId) && changedOnly(["read"]);
+      allow create, delete: if isAdmin();
+    }
+    match /notifications/{id}       { allow read, write: if isAdmin(); }
+    match /adminNotifications/{id}  { allow read, write: if isStaff(); }
+    match /admin_devices/{userId}   { allow read: if isAdmin(); allow write: if isOwner(userId) && isStaff(); }
+
+    /* ---------------- logs (written by functions / admins) ---------------- */
+    match /inventory_logs/{id}       { allow read, write: if isAdmin(); }
+    match /payout_logs/{id}          { allow read, write: if isAdmin(); }
+    match /review_audit_logs/{id}    { allow read: if isAdmin(); allow write: if false; }
+    // Activity log: written only by Cloud Functions, read only by admins.
+    match /auditLogs/{id}            { allow read: if isAdmin(); allow write: if false; }
+    match /stripe_refund_events/{id} { allow read: if isAdmin(); allow write: if false; }
+
+    /* Everything else is closed. */
+  }
+}

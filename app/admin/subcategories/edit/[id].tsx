@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { Button, ScrollView, Text, TextInput, View } from "react-native";
 import CategoryDropdown from "../../../../src/components/admin/CategoryDropdown";
 import { db } from "../../../../src/services/firebase";
-
+
+import { tr } from "@/src/i18n/phrases";
+import { colors as tc } from "@/src/theme";
 export default function EditSubcategoryPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [name, setName] = useState("");
@@ -19,7 +21,7 @@ export default function EditSubcategoryPage() {
       const ref = doc(db, "subcategories", id);
       const snap = await getDoc(ref);
       if (!snap.exists()) {
-        alert("Subcategory not found");
+        alert(tr("Subcategory not found"));
         router.back();
         return;
       }
@@ -35,8 +37,8 @@ export default function EditSubcategoryPage() {
 
   async function save() {
     if (!id) return;
-    if (!name.trim()) return alert("Name required");
-    if (!categoryId) return alert("Category required");
+    if (!name.trim()) return alert(tr("Name required"));
+    if (!categoryId) return alert(tr("Category required"));
 
     setSaving(true);
     await updateDoc(doc(db, "subcategories", id), {
@@ -46,19 +48,19 @@ export default function EditSubcategoryPage() {
     });
 
     setSaving(false);
-    alert("Subcategory updated!");
+    alert(tr("Subcategory updated!"));
     router.back();
   }
 
-  if (loading) return <Text>Loading…</Text>;
+  if (loading) return <Text>{tr("Loading…")}</Text>;
 
   return (
     <ScrollView style={{ padding: 20 }}>
       <Text style={{ fontSize: 22, fontWeight: "bold" }}>
-        Edit Subcategory
+        {tr("Edit Subcategory")}
       </Text>
 
-      <Text style={{ marginTop: 20 }}>Name</Text>
+      <Text style={{ marginTop: 20 }}>{tr("Name")}</Text>
       <TextInput value={name} onChangeText={setName} style={input} />
 
       <CategoryDropdown value={categoryId} onChange={setCategoryId} />
@@ -76,7 +78,7 @@ export default function EditSubcategoryPage() {
 
 const input = {
   borderWidth: 1,
-  borderColor: "#ccc",
+  borderColor: tc.border,
   padding: 10,
   borderRadius: 8,
   marginVertical: 10,

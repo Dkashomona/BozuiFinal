@@ -1,26 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import ProfileScreen from "@/src/screens/ProfileScreen";
 
-export default function ProfileScreen() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Profile</Text>
-      <Text style={styles.subtitle}>User info will appear here.</Text>
-    </View>
-  );
+// Show the profile inside the tab bar.
+export default function ProfileTab() {
+  return <ProfileScreen />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-  },
-  subtitle: {
-    fontSize: 16,
-    marginTop: 8,
-  },
-});

@@ -3,7 +3,9 @@ import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { useCallback, useEffect, useState } from "react";
 import { Button, ScrollView, Text, TextInput } from "react-native";
 import { db } from "../../../../src/services/firebase";
-
+
+import { tr } from "@/src/i18n/phrases";
+import { colors as tc } from "@/src/theme";
 export default function EditCategoryPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [name, setName] = useState("");
@@ -31,27 +33,27 @@ export default function EditCategoryPage() {
       updatedAt: new Date(),
     });
 
-    alert("Category updated!");
+    alert(tr("Category updated!"));
     router.back();
   }
 
-  if (loading) return <Text>Loading…</Text>;
+  if (loading) return <Text>{tr("Loading…")}</Text>;
 
   return (
     <ScrollView style={{ padding: 20 }}>
-      <Text style={{ fontSize: 22, fontWeight: "bold" }}>Edit Category</Text>
+      <Text style={{ fontSize: 22, fontWeight: "bold" }}>{tr("Edit Category")}</Text>
 
-      <Text style={{ marginTop: 20 }}>Category Name</Text>
+      <Text style={{ marginTop: 20 }}>{tr("Category Name")}</Text>
       <TextInput value={name} onChangeText={setName} style={input} />
 
-      <Button title="Save" onPress={save} />
+      <Button title={tr("Save")} onPress={save} />
     </ScrollView>
   );
 }
 
 const input = {
   borderWidth: 1,
-  borderColor: "#ccc",
+  borderColor: tc.border,
   padding: 10,
   borderRadius: 8,
   marginVertical: 10,

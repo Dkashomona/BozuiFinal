@@ -3,7 +3,9 @@ import { collection, deleteDoc, doc, getDocs } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Button, FlatList, Text, View } from "react-native";
 import { db } from "../../../src/services/firebase";
-
+
+import { tr } from "@/src/i18n/phrases";
+import { colors as tc } from "@/src/theme";
 export default function CategoryList() {
   const [categories, setCategories] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
@@ -24,11 +26,11 @@ export default function CategoryList() {
     const usedBy = products.filter((p) => p.categoryId === id);
 
     if (usedBy.length > 0) {
-      return alert("❌ Cannot delete: category contains products.");
+      return alert(tr("❌ Cannot delete: category contains products."));
     }
 
     await deleteDoc(doc(db, "categories", id));
-    alert("Category deleted");
+    alert(tr("Category deleted"));
     load();
   }
 
@@ -40,7 +42,7 @@ export default function CategoryList() {
       renderItem={({ item }) => (
         <View
           style={{
-            backgroundColor: "#fff",
+            backgroundColor: tc.surface,
             padding: 15,
             borderRadius: 10,
             marginBottom: 15,
@@ -50,7 +52,7 @@ export default function CategoryList() {
 
           <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
             <Button
-              title="Edit"
+              title={tr("Edit")}
               onPress={() =>
                 router.push({
                   pathname: "/admin/categories/edit/[id]",
@@ -60,7 +62,7 @@ export default function CategoryList() {
             />
             <Button
               color="red"
-              title="Delete"
+              title={tr("Delete")}
               onPress={() => deleteCategory(item.id)}
             />
           </View>

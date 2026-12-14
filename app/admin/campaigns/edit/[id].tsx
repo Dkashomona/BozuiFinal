@@ -18,7 +18,9 @@ import ProductMultiSelect from "../../../../src/components/admin/ProductMultiSel
 import { db } from "../../../../src/services/firebase";
 import { uploadImageAsync } from "../../../../src/services/uploadService";
 import { pickImage } from "../../../../src/utils/pickImage";
-
+
+import { tr } from "@/src/i18n/phrases";
+import { colors as tc } from "@/src/theme";
 const { width } = Dimensions.get("window");
 
 export default function EditCampaignPage() {
@@ -39,7 +41,7 @@ export default function EditCampaignPage() {
     const snap = await getDoc(ref);
 
     if (!snap.exists()) {
-      alert("Campaign not found.");
+      alert(tr("Campaign not found."));
       return router.back();
     }
 
@@ -81,29 +83,29 @@ export default function EditCampaignPage() {
       updatedAt: new Date(),
     });
 
-    alert("Campaign updated!");
+    alert(tr("Campaign updated!"));
     router.back();
   }
 
   if (loading) {
     return (
       <View style={{ padding: 30 }}>
-        <Text>Loading…</Text>
+        <Text>{tr("Loading…")}</Text>
       </View>
     );
   }
 
   return (
     <ScrollView style={{ padding: 20 }}>
-      <Text style={{ fontSize: 22, fontWeight: "bold" }}>Edit Campaign</Text>
+      <Text style={{ fontSize: 22, fontWeight: "bold" }}>{tr("Edit Campaign")}</Text>
 
-      <Text style={{ marginTop: 15 }}>Title</Text>
+      <Text style={{ marginTop: 15 }}>{tr("Title")}</Text>
       <TextInput value={title} onChangeText={setTitle} style={input} />
 
-      <Text>Subtitle</Text>
+      <Text>{tr("Subtitle")}</Text>
       <TextInput value={subtitle} onChangeText={setSubtitle} style={input} />
 
-      <Text>Banner</Text>
+      <Text>{tr("Banner")}</Text>
 
       <Image
         source={{ uri: banner ? banner : bannerUrl }}
@@ -117,12 +119,12 @@ export default function EditCampaignPage() {
         }}
       />
 
-      <Button title="Change Banner" onPress={pickNewBanner} />
+      <Button title={tr("Change Banner")} onPress={pickNewBanner} />
 
       <ProductMultiSelect selected={productIds} onChange={setProductIds} />
 
       <View style={{ marginTop: 20 }}>
-        <Button title="Save Changes" onPress={save} />
+        <Button title={tr("Save Changes")} onPress={save} />
       </View>
     </ScrollView>
   );
@@ -130,7 +132,7 @@ export default function EditCampaignPage() {
 
 const input = {
   borderWidth: 1,
-  borderColor: "#ccc",
+  borderColor: tc.border,
   padding: 10,
   borderRadius: 8,
   marginVertical: 10,

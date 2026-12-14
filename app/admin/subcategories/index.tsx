@@ -17,7 +17,9 @@ import {
   View,
 } from "react-native";
 import { db } from "../../../src/services/firebase";
-
+
+import { tr } from "@/src/i18n/phrases";
+import { colors as tc } from "@/src/theme";
 export default function SubcategoryListPage() {
   const [subcategories, setSubcategories] = useState<any[]>([]);
   const [categories, setCategories] = useState<Record<string, string>>({});
@@ -46,23 +48,22 @@ export default function SubcategoryListPage() {
     );
 
     if (!prodSnap.empty) {
-      return Alert.alert(
-        "Cannot Delete",
-        "This subcategory is linked to existing products."
+      return Alert.alert(tr("Cannot Delete"),
+        tr("This subcategory is linked to existing products.")
       );
     }
 
     await deleteDoc(doc(db, "subcategories", id));
-    alert("Deleted");
+    alert(tr("Deleted"));
     loadData();
   }
 
   return (
     <View style={{ flex: 1, padding: 20 }}>
-      <Text style={styles.title}>Subcategories</Text>
+      <Text style={styles.title}>{tr("Subcategories")}</Text>
 
       <Button
-        title="➕ Add Subcategory"
+        title={tr("➕ Add Subcategory")}
         onPress={() => router.push("/admin/subcategories/add-subcategory")}
       />
 
@@ -81,7 +82,7 @@ export default function SubcategoryListPage() {
 
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Button
-                title="Edit"
+                title={tr("Edit")}
                 onPress={() =>
                   router.push({
                     pathname: "/admin/subcategories/edit/[id]",
@@ -91,7 +92,7 @@ export default function SubcategoryListPage() {
               />
 
               <Button
-                title="Delete"
+                title={tr("Delete")}
                 color="red"
                 onPress={() => deleteSubcategory(item.id)}
               />
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
   },
   parentCategory: {
     fontSize: 14,
-    color: "#666",
+    color: tc.inkSoft,
     marginTop: 4,
   },
 });
